@@ -42,6 +42,7 @@ export class CaptureLogger {
     this.count = 0;
     this.bytes = 0;
     this.full = false;
+    this.saved = true;        // false once there is data that has not been downloaded
     this.opts = { summary: true, spectrum: false, iq: false, iqEvery: 1 };
     this._t0v = null;
   }
@@ -56,11 +57,16 @@ export class CaptureLogger {
     this.onChange(this);
   }
   stop() { this.recording = false; this.onChange(this); }
-  /** A labelled event at the current capture. Starts a recording if none is running. */
+  /** True when a stopped log holds captures or marks that were never downloaded. */
+  get unsaved() { return !this.recording && !this.saved && (this.count > 0 || this.marks.length > 0); }
+  /**
+   * A labelled event at the current capture. With nothing recorded yet it starts
+   * a recording; after Stop it is added to the stopped log (never wipes it).
+   */
   mark(label) {
-    if (!this.recording && !this.full) this.start();
+    if (!this.recording && !this.full && !this.count && !this.marks.length) this.start();
     const m = { t: Math.max(0, (performance.now() - this._t0()) / 1000), iso: new Date().toISOString(), capture: this.count, label: label || `mark ${this.marks.length + 1}` };
-    this.marks.push(m); this.bytes += 40 + m.label.length;
+    this.marks.push(m); this.bytes += 40 + m.label.length; this.saved = false;
     this.onChange(this);
     return m;
   }
@@ -70,6 +76,7 @@ export class CaptureLogger {
     if (!this.recording || this.full) return;
     const t = Math.max(0, (performance.now() - this._t0()) / 1000);
     const i = this.count++;
+    this.saved = false;
 
     if (this.opts.summary) {
       const row = [
@@ -125,9 +132,12 @@ files:
   marks.csv     labelled events: t_s, iso_time, capture (index into the other files), label
 
 python:
-  import numpy as np, pandas as pd
+  import io, numpy as np, pandas as pd
   s = pd.read_csv('summary.csv')
   iq = np.load('iq_00000.npy'); z = iq[:,0] + 1j*iq[:,1]
+  # spectrum.csv holds one table per tuning; split on the "capture," header rows:
+  text = open('spectrum.csv').read()
+  segments = [pd.read_csv(io.StringIO('capture,' + p)) for p in text.split('capture,') if p.strip()]
 `;
     files.push({ name: 'README.txt', bytes: enc.encode(readme) });
     files.push({ name: 'marks.csv', bytes: enc.encode('t_s,iso_time,capture,label\n' + this.marks.map(m => `${m.t.toFixed(3)},${m.iso},${m.capture},${/[",\n]/.test(m.label) ? '"' + m.label.replace(/"/g, '""') + '"' : m.label}\n`).join('')) });

@@ -99,6 +99,17 @@ export class EspSdr {
     this.frequency = null; this.gainSetting = null;
     this.hasGpio = false; this.gpioPins = [];
     this.onLog = () => {};
+    // One command-and-reply at a time. The capture loop, the Beacon button, the
+    // Sweep timer and the serial-log box all share this port; without a queue a
+    // GPIO reply lands in the middle of a capture header (or the reverse).
+    this._busy = Promise.resolve();
+  }
+
+  /** Run fn() after every exchange queued before it, and before any queued after. */
+  _exclusive(fn) {
+    const run = this._busy.then(fn, fn);
+    this._busy = run.catch(() => {});
+    return run;
   }
 
   // ---- low-level serial plumbing ----
@@ -232,6 +243,8 @@ export class EspSdr {
   }
 
   async disconnect() {
+    // Let an exchange in flight finish (bounded), so RELEASE isn't sent mid-capture.
+    await Promise.race([this._busy, new Promise(r => setTimeout(r, 1500))]);
     try {
       if (this.writer && !this.failed) { try { await this._cmd('RELEASE'); } catch {} }
     } finally {
@@ -287,7 +300,7 @@ export class EspSdr {
     return mhz;
   }
 
-  async setGpio(pin, state) {
+  async _setGpio(pin, state) {
     if (!this.hasGpio) throw new Error('This firmware has no spare GPIO.');
     await this._cmd(`GPIO ${pin} ${state}`);
     const r = await this._line();
@@ -295,10 +308,44 @@ export class EspSdr {
     const entry = this.gpioPins.find(p => p.pin === pin);
     if (entry) entry.state = state;
   }
+  setGpio(pin, state) { return this._exclusive(() => this._setGpio(pin, state)); }
+
+  /**
+   * Drop a pin to `low` for `ms`, then back to `high`, with no capture in between,
+   * so the pulse is as long as asked. (The beacon counts a low under 300 ms as
+   * "next channel" and a longer one as "off"; a capture landing mid-pulse used
+   * to stretch it past that.)
+   */
+  pulseGpio(pin, low, high, ms) {
+    return this._exclusive(async () => {
+      await this._setGpio(pin, low);
+      await new Promise(r => setTimeout(r, ms));
+      await this._setGpio(pin, high);
+    });
+  }
+
+  /**
+   * Send one text command typed by a person and return the reply line. Commands
+   * that answer with binary data (CAP16/CAP20) or that the page depends on
+   * (SYNC, RELEASE) are refused. Changing tuning, gain or the filter by hand only
+   * lasts until the next capture, which sets the page's own values again.
+   */
+  command(line) {
+    const s = line.trim();
+    if (/^(CAP\d*|SYNC|RELEASE|SPEC)\b/i.test(s)) return Promise.reject(new Error(`${s.split(/\s/)[0]} is used by the page itself; not sent`));
+    return this._exclusive(async () => {
+      await this._cmd(s);
+      const reply = await this._line('', 4096);
+      if (/^(FREQ|GAIN|BANDWIDTH|LPF)\b/i.test(s)) { this.frequency = null; this.gainSetting = null; this.bwSetting = 'unknown'; }
+      return reply;
+    });
+  }
 
   // ---- one raw capture -> {iq, spectrum, peak} ----
   // bits: 8 or 10 ; fft: power of two <= samples ; rate in Hz
-  async capture({ frequency, rate = 80000000, bits = 8, fft: nfft = 2048, gainMode = 'HARDWARE', gain = 40, bandwidth = null } = {}) {
+  capture(opts) { return this._exclusive(() => this._capture(opts)); }
+
+  async _capture({ frequency, rate = 80000000, bits = 8, fft: nfft = 2048, gainMode = 'HARDWARE', gain = 40, bandwidth = null } = {}) {
     if (!this.port) throw new Error('Connect the board first.');
     const divider = RATE_CODES.indexOf(rate);
     if (divider < 0) throw new Error('Unsupported sample rate.');

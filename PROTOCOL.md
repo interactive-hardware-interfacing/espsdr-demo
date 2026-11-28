@@ -59,8 +59,17 @@ because one capture gives us **both** the spectrum (we FFT it in JS) **and** the
 raw I/Q the scatter plot needs — and on the C3 the spectrum is snapshot-based
 either way. Simpler, one code path, same picture.
 
-Type `INFO` (or any command) in the page's serial log box to poke the firmware
-by hand.
+Type `INFO` (or any text command) in the page's serial log box to poke the
+firmware; the reply line is shown under it. Like every other command the page
+sends, it is queued between captures: one command and its reply at a time,
+because a reply that lands inside a capture's binary data corrupts both. The
+box refuses `CAP16`/`CAP20` (binary replies), `SYNC` and `RELEASE`. A `FREQ`,
+`GAIN` or `BANDWIDTH` typed there lasts until the next capture, which sets the
+page's own values again.
+
+The Sweep's pulse on the enable line (`GPIO 4 Z`, 30 ms, `GPIO 4 1`) is one
+queued exchange too, so a capture can't land inside the low and stretch it
+past the beacon's 300 ms "off" threshold.
 
 ## Installing the beacon (the Firmware tab)
 

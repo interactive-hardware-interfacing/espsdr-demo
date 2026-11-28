@@ -35,3 +35,11 @@ Beacon (CircuitPython on the second C3), after reinstalling code.py:
   [ ] Power steps, AGC off: ~3 dB per step on the received peak
   [ ] Morse at 5 WPM readable on the waterfall; the enable wire still works
       alongside the USB link
+
+v0.3.1 additions
+----------------
+  [ ] Beacon ON + Sweep running for a minute: no "Capture CRC mismatch" /
+      "Bad capture header" / "sweep pulse" warnings in the log, and the
+      waterfall diagonal steps once a second (commands are now queued)
+  [ ] Type INFO in the serial-log box while capturing: the reply shows as
+      "← C3SDR 6 burst 16380" and the captures carry on

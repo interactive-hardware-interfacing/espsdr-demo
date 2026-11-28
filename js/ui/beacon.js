@@ -50,7 +50,8 @@ export function initBeacon({ log, session }) {
     sweepTimer = setInterval(async () => {
       const radio = session.radio;
       if (!radio || !isOn()) { sweepStop(); return; }
-      try { await radio.setGpio(entry.pin, 'Z'); await new Promise(r => setTimeout(r, 30)); await radio.setGpio(entry.pin, '1'); }
+      // One queued exchange, so a capture can't land inside the 30 ms low and stretch it into an "off".
+      try { await radio.pulseGpio(entry.pin, 'Z', '1', 30); }
       catch (e) { log('⚠ sweep pulse: ' + e.message); sweepStop(); }
     }, 1000);
   });

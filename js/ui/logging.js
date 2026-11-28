@@ -37,6 +37,7 @@ export function initLogging({ log, session, markWaterfall }) {
 
   $('#recStart').addEventListener('click', () => {
     if (nothingTicked()) { log('⚠ pick at least one thing to log'); return; }
+    if (logger.unsaved && !confirm('The last recording has not been downloaded. Discard it and start a new one?')) return;
     logger.start(opts());
     log(`[log] recording${session.simulated ? ' (simulator)' : ''}`);
   });
@@ -46,6 +47,7 @@ export function initLogging({ log, session, markWaterfall }) {
     if (lastZip) URL.revokeObjectURL(lastZip);
     lastZip = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = lastZip; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    logger.saved = true;
     log(`[log] ${name} (${fmtBytes(blob.size)})`);
   });
   const doMark = () => {

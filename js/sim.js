@@ -107,6 +107,10 @@ export class SimSdr {
     }
     e.state = state;
   }
+  async pulseGpio(pin, low, high, ms) {
+    await this.setGpio(pin, low); await new Promise(r => setTimeout(r, ms)); await this.setGpio(pin, high);
+  }
+  async command(line) { return 'simulator: ' + line.trim().split(/\s/)[0] + ' not sent'; }
   beaconChannel() { return this._sweepI >= 0 ? SIM_SWEEP[this._sweepI] : this.home; }
 
   // Same rule as code.py: wire high OR serial ON, and Morse keying overrides.

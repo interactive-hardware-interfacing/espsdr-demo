@@ -1,8 +1,11 @@
 # code.py — optional "beacon" node for espsdr-demo
 #
-# Runs on a second XIAO ESP32-C3 in CircuitPython. It parks a continuous
-# ESP-NOW carrier a few MHz above a Wi-Fi channel centre so there is always a
-# strong, obvious signal to point at during the demo, even in an RF-quiet room.
+# Runs on a second XIAO ESP32-C3 in CircuitPython. It sends ESP-NOW frames back
+# to back on one Wi-Fi channel, as fast as CircuitPython allows, so there is
+# always a strong, obvious signal to point at during the demo, even in an
+# RF-quiet room. It isn't a pure carrier: each frame is 1 Mbit/s DSSS, about
+# 20 MHz wide, centred on the channel. "Carrier" below means "the beacon's
+# transmission", the way a radio operator keys a carrier for Morse.
 #
 # Two ways to drive it; use either or both.
 #
@@ -94,8 +97,8 @@ def tune(ch):
         pass
     try:
         wifi.radio.start_ap(ssid="espsdr-beacon", channel=ch)
-    except Exception:
-        pass
+    except Exception as ex:
+        print("warning: could not pin channel", ch, "-", ex)
     if peer is not None:
         try:
             e.peers.remove(peer)

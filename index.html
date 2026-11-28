@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=0.3.0">
+<link rel="stylesheet" href="css/style.css?v=0.3.1">
 </head>
 <body>
 <div class="wrap">
@@ -62,45 +62,7 @@
   <p id="labAsk" class="labask" hidden></p>
 </details>
 
-<div class="grid2">
-  <div class="panel" data-presenter="hero">
-    <h2>Power spectrum</h2>
-    <canvas id="spectrum" width="620" height="180" title="Click to tune here · Shift-click to place a marker (up to 2)"></canvas>
-    <div class="spechint" data-presenter="hide">click to tune · shift-click for a marker · <span id="specreadout"></span><br><span id="markerreadout" class="markermath"></span></div>
-    <canvas id="waterfall" width="620" height="120"></canvas>
-  </div>
-  <div class="panel" data-presenter="hero">
-    <h2>I/Q scatter</h2>
-    <canvas id="iq" width="300" height="300"></canvas>
-  </div>
-</div>
-
-<div class="grid2">
-  <div class="panel">
-    <div class="panelhead">
-      <h2>Time domain · one capture</h2>
-      <span class="paneltools">
-        <select id="tdmode" aria-label="Trace"><option value="env" selected>Envelope |I+jQ|</option><option value="iq">I and Q</option></select>
-        <select id="tdwin" aria-label="Window"><option value="1" selected>Whole burst</option><option value="0.25">First ¼</option><option value="0.0625">First 1⁄16</option></select>
-      </span>
-    </div>
-    <canvas id="timedomain" title="The capture's samples in time order. Packets show up as the envelope stepping up and back down."></canvas>
-    <div class="spechint" id="tdreadout"></div>
-  </div>
-  <div class="panel">
-    <div class="panelhead">
-      <h2>Channel occupancy</h2>
-      <span class="paneltools">
-        <select id="occband" aria-label="Band"><option value="wifi" selected>Wi‑Fi</option><option value="ble">BLE</option><option value="z154">802.15.4</option></select>
-        <select id="occthr" aria-label="Busy threshold" title="A channel counts as busy in a capture when its average power is this far above the noise floor"><option value="6">+6 dB</option><option value="10" selected>+10 dB</option><option value="15">+15 dB</option></select>
-        <select id="occwin" aria-label="Window" title="How many recent captures the percentages cover"><option value="50">50</option><option value="200" selected>200</option><option value="1000">1000</option></select>
-      </span>
-    </div>
-    <canvas id="occupancy" title="Share of recent captures in which each channel was busy. Neighbouring Wi-Fi channels overlap, so 1, 6 and 11 are the fair comparison."></canvas>
-    <div class="spechint" id="occreadout"></div>
-  </div>
-</div>
-
+<!-- The controls sit above the plots so retuning never means scrolling past them. -->
 <div class="controls" data-presenter="hide">
   <div>
     <label for="freq">Center frequency (MHz)</label>
@@ -148,6 +110,45 @@
     <label class="inline"><input type="checkbox" id="agc" checked> Hardware AGC</label>
     <label for="gain">Manual gain index <span id="gainval">40</span></label>
     <input type="range" id="gain" min="0" max="60" value="40" disabled>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="panel" data-presenter="hero">
+    <h2>Power spectrum</h2>
+    <canvas id="spectrum" width="620" height="180" title="Click to tune here · Shift-click to place a marker (up to 2)"></canvas>
+    <div class="spechint" data-presenter="hide">click to tune · shift-click for a marker · <span id="specreadout"></span><br><span id="markerreadout" class="markermath"></span></div>
+    <canvas id="waterfall" width="620" height="120"></canvas>
+  </div>
+  <div class="panel" data-presenter="hero">
+    <h2>I/Q scatter</h2>
+    <canvas id="iq" width="300" height="300"></canvas>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <div class="panelhead">
+      <h2>Time domain · one capture</h2>
+      <span class="paneltools">
+        <select id="tdmode" aria-label="Trace"><option value="env" selected>Envelope |I+jQ|</option><option value="iq">I and Q</option></select>
+        <select id="tdwin" aria-label="Window"><option value="1" selected>Whole burst</option><option value="0.25">First ¼</option><option value="0.0625">First 1⁄16</option></select>
+      </span>
+    </div>
+    <canvas id="timedomain" title="The capture's samples in time order. Packets show up as the envelope stepping up and back down."></canvas>
+    <div class="spechint" id="tdreadout"></div>
+  </div>
+  <div class="panel">
+    <div class="panelhead">
+      <h2>Channel occupancy</h2>
+      <span class="paneltools">
+        <select id="occband" aria-label="Band"><option value="wifi" selected>Wi‑Fi</option><option value="ble">BLE</option><option value="z154">802.15.4</option></select>
+        <select id="occthr" aria-label="Busy threshold" title="A channel counts as busy in a capture when its average power is this far above the noise floor"><option value="6">+6 dB</option><option value="10" selected>+10 dB</option><option value="15">+15 dB</option></select>
+        <select id="occwin" aria-label="Window" title="How many recent captures the percentages cover"><option value="50">50</option><option value="200" selected>200</option><option value="1000">1000</option></select>
+      </span>
+    </div>
+    <canvas id="occupancy" title="Share of recent captures in which each channel was busy. Neighbouring Wi-Fi channels overlap, so 1, 6 and 11 are the fair comparison."></canvas>
+    <div class="spechint" id="occreadout"></div>
   </div>
 </div>
 
@@ -445,7 +446,7 @@
 </section>
 
 <footer>
-  ESP-SDR Demo v0.3.0 · Last updated 2026-11-12 · Part of
+  ESP-SDR Demo v0.3.1 · Last updated 2026-11-27 · Part of
   <a href="https://interactive-hardware-interfacing.github.io/">Interactive Hardware Interfacing</a>.
   Works in Chrome and Edge via Web Serial.
   Receiver firmware by <a href="https://github.com/ESPARGOS/esp-sdr">ESPARGOS ESP-SDR</a> (GPL-3.0).
@@ -455,6 +456,6 @@
 </footer>
 
 </div>
-<script type="module" src="js/app.js?v=0.3.0"></script>
+<script type="module" src="js/app.js?v=0.3.1"></script>
 </body>
 </html>

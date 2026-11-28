@@ -206,7 +206,9 @@ $('#logsend').addEventListener('click', async () => {
   const cmd = $('#logcmd').value.trim();
   const radio = session.radio;
   if (!cmd || !radio || session.simulated) { if (session.simulated) log('(simulator: commands are not sent)'); return; }
-  try { await radio._cmd(cmd); log('→ ' + cmd); } catch (e) { log('⚠ ' + e.message); }
+  // Queued between captures, and the reply is shown (it used to be swallowed by the capture loop).
+  log('→ ' + cmd);
+  try { log('← ' + await radio.command(cmd)); } catch (e) { log('⚠ ' + e.message); }
 });
 
 // ---- doc views + firmware install ----

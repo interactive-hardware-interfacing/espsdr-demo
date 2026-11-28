@@ -133,23 +133,31 @@ included) and hands them over as one `.zip`:
 |---|---|
 | `marks.csv` | labelled events: time, capture index, label |
 | `summary.csv` | one row per capture: time, centre, rate, FFT size, bits, gain, peak frequency and level, capture time, retries, beacon on/off (column was `jammer` before v0.3), analog filter, beacon channel and power when it's connected over USB |
-| `spectrum.csv` | one row per capture, one column per FFT bin in dBFS; header row is the bin centre in MHz. A waterfall in a file — about 250 kB/s at 2048 bins |
+| `spectrum.csv` | one row per capture, one column per FFT bin in dBFS; header row is the bin centre in MHz. A waterfall in a file — about 250 kB/s at 2048 bins. **A new header row appears whenever the tuning, span or FFT size changes**, so a log with a retune is several tables in one file (see below) |
 | `iq_NNNNN.npy` | raw I/Q of one capture as a NumPy `float32` array of shape `(n, 2)`, scaled to ±1. One per capture (or every 5th / 20th / 100th) |
 
 Nothing touches disk until you click **Download**; the page stops recording
-by itself at 200 MB. In Python:
+by itself at 200 MB.
 
-Or open `notebooks/analyze_log.ipynb`, set `ZIP`, and run all cells: it
+Open `notebooks/analyze_log.ipynb`, set `ZIP`, and run all cells: it
 rebuilds the waterfall, computes channel occupancy the way the page does, fits
 the path-loss runs (marks like `d=1m`, `d=3m` split them by distance) and
 plots one capture's envelope. By hand:
 
 ```python
-import numpy as np, pandas as pd
+import io, numpy as np, pandas as pd
 s  = pd.read_csv('summary.csv')
-sp = pd.read_csv('spectrum.csv')          # sp.iloc[:, 2:] is the waterfall
 iq = np.load('iq_00000.npy'); z = iq[:, 0] + 1j * iq[:, 1]
+
+# spectrum.csv: one table per tuning. Split on the header rows (they start with "capture,").
+text = open('spectrum.csv').read()
+parts = ['capture,' + p for p in text.split('capture,') if p.strip()]
+segments = [pd.read_csv(io.StringIO(p)) for p in parts]
+sp = segments[0]                          # sp.iloc[:, 2:] is the waterfall; column names are MHz
 ```
+
+If you never retuned, there is one segment and `pd.read_csv('spectrum.csv')`
+works on its own.
 
 ## Run locally
 
