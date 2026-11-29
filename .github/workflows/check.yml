@@ -21,10 +21,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Modules parse, imports resolve, element ids exist
+      - name: Modules parse, imports and element ids resolve, nothing loads from another site
         run: node tests/check_imports.mjs
       - name: Simulator behaves like a C3 (rates, burst size, beacon, clipping)
         run: node tests/sim_test.mjs
+
+  browser:
+    name: Page in Chrome with the simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - name: Browser
+        # GitHub's Ubuntu image has Google Chrome; fetch Playwright's Chromium only if it ever doesn't.
+        run: command -v google-chrome || python -m playwright install --with-deps chromium
+      - name: Simulator run, no script errors, no third-party requests, fonts load from fonts/
+        run: python tests/page_test.py
 
   firmware:
     name: Beacon firmware

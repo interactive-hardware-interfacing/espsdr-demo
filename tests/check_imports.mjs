@@ -1,13 +1,15 @@
 // Static checks a browser would otherwise only report at run time:
 // every module parses, every relative import points at a file that exists,
-// and every element id the scripts look up with $('#id') is in index.html.
+// every element id the scripts look up with $('#id') is in index.html, every
+// stylesheet / script / font the page loads is in the repo, and nothing is
+// loaded from another site (the page has to work offline).
 //   node tests/check_imports.mjs
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
-const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+const walk = d => readdirSync(d).filter(f => f !== '.git' && f !== 'node_modules').flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const files = walk(join(root, 'js')).filter(f => f.endsWith('.js'));
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
@@ -25,5 +27,17 @@ for (const f of files) {
   }
 }
 for (const m of html.matchAll(/<script[^>]+src="([^"?]+)/g)) if (!existsSync(join(root, m[1]))) { console.error(`✗ index.html: ${m[1]} not found`); bad++; }
+for (const m of html.matchAll(/<link[^>]+href="([^"?#]+)/g)) {
+  if (/^https?:/.test(m[1])) { console.error(`✗ index.html loads ${m[1]} from another site`); bad++; }
+  else if (!existsSync(join(root, m[1]))) { console.error(`✗ index.html: ${m[1]} not found`); bad++; }
+}
+const cssFiles = walk(root).filter(f => f.endsWith('.css') && !f.includes('/.git/') && !f.includes('/node_modules/'));
+for (const f of cssFiles) {
+  for (const m of readFileSync(f, 'utf8').matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
+    if (/^(data:|#)/.test(m[1])) continue;
+    if (/^https?:/.test(m[1])) { console.error(`✗ ${f}: loads ${m[1]} from another site`); bad++; }
+    else if (!existsSync(resolve(dirname(f), m[1]))) { console.error(`✗ ${f}: ${m[1]} not found`); bad++; }
+  }
+}
 console.log(`${files.length} modules, ${ids.size} ids checked${bad ? `, ${bad} problem(s)` : ', all good'}`);
 process.exit(bad ? 1 : 0);

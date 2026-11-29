@@ -65,6 +65,8 @@ pick it on the Firmware tab, click **Flash CircuitPython**. That path uses
 | `firmware/VERSION.txt` | Which ESP-SDR build the receiver was tested with. |
 | `js/labs.js` | The guided labs' steps and questions, as data. |
 | `notebooks/analyze_log.ipynb` | Opens a downloaded log: overview, waterfall, channel occupancy, path-loss fit, one capture in time. |
+| `tests/`, `.github/workflows/check.yml` | Automated checks; see [Checks](#checks). |
+| `fonts/`, `favicon.svg` | Self-hosted fonts (OFL-1.1, see `LICENSES.md`) and the tab icon. |
 | `PROTOCOL.md`, `wiring/` | The serial contract and the hookup. |
 
 ## On the page
@@ -175,7 +177,8 @@ deploy is separate):
 
 | check | runs |
 |---|---|
-| page | `node tests/check_imports.mjs` — every module parses, every relative import exists, every `$('#id')` is in `index.html` |
+| page | `node tests/check_imports.mjs` — every module parses, every relative import exists, every `$('#id')` is in `index.html`, every stylesheet and font file is in the repo, nothing loads from another site |
+| browser | `python tests/page_test.py` — the page in headless Chrome with the simulator: captures run, the controls sit above the plots, no script or console errors, no requests to another site (`pip install playwright`) |
 | simulator | `node tests/sim_test.mjs` — C3 rates and burst size, beacon channel/power, clipping vs AGC |
 | beacon firmware | `python tests/beacon_firmware_test.py` — serial commands and Morse timing, CircuitPython mocked |
 | notebook | `python tests/make_fixture_log.py` then `tests/run_notebook.py` — the notebook end to end on a synthetic log |
